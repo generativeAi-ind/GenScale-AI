@@ -454,6 +454,7 @@ async function generateChatTitle(chat) {
 }
 
 
+
 async function sendMessage(e) {
   if (e) e.preventDefault();
   if (busy) return;
@@ -463,10 +464,10 @@ async function sendMessage(e) {
 
   $("input").value = "";
   resizeInput();
-  addMessage("user",text);
+  addMessage("user", text);
 
   const c = current();
-  const answer = {role:"assistant",content:""};
+  const answer = { role: "assistant", content: "" };
   c.messages.push(answer);
 
   busy = true;
@@ -474,7 +475,6 @@ async function sendMessage(e) {
   controller = new AbortController();
   render();
 
-  // GenScale thinking indicator
   const bubbles = $("messages").querySelectorAll(
     ".msg.assistant .bubble"
   );
@@ -498,71 +498,105 @@ async function sendMessage(e) {
 
     if (systemPrompt.trim()) {
       messages.push({
-        role:"system",
-        content:systemPrompt.trim()
+        role: "system",
+        content: systemPrompt.trim()
       });
     }
 
-    c.messages.filter(m=>m!==answer).forEach(m=>{
-      messages.push({role:m.role,content:m.content});
+    c.messages.filter(m => m !== answer).forEach(m => {
+      messages.push({ role: m.role, content: m.content });
     });
 
-    const response = await callBackend(messages,true,controller.signal);
+    const response = await callBackend(
+      messages,
+      true,
+      controller.signal
+    );
+
+    if (!response.body) {
+      throw new Error("The server returned no response stream.");
+    }
+
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
 
     let buffer = "";
     let finished = false;
 
+    function processLine(line) {
+      const trimmed = line.trim();
+
+      if (!trimmed.startsWith("data:")) return false;
+
+      const payload = trimmed.slice(5).trim();
+
+      if (payload === "[DONE]") return true;
+      if (!payload) return false;
+
+      const data = JSON.parse(payload);
+
+      if (data.error) {
+        throw new Error(
+          data.error.message || JSON.stringify(data.error)
+        );
+      }
+
+      const delta = data.choices?.[0]?.delta?.content;
+
+      if (typeof delta === "string") {
+        answer.content += delta;
+
+        const currentBubbles = $("messages").querySelectorAll(
+          ".msg.assistant .bubble"
+        );
+
+        if (currentBubbles.length) {
+          currentBubbles[currentBubbles.length - 1].innerHTML =
+            markdown(answer.content);
+        }
+
+        $("content").scrollTop = $("content").scrollHeight;
+      }
+
+      return false;
+    }
+
     while (!finished) {
       const result = await reader.read();
+
       if (result.done) break;
 
-      buffer += decoder.decode(result.value,{stream:true});
+      buffer += decoder.decode(result.value, { stream: true });
+
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
       for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data:")) continue;
-
-        const payload = trimmed.slice(5).trim();
-
-        if (payload==="[DONE]") {
+        if (processLine(line)) {
           finished = true;
           break;
         }
-
-        try {
-          const data = JSON.parse(payload);
-          const delta = data.choices?.[0]?.delta?.content;
-
-          if (typeof delta==="string") {
-            answer.content += delta;
-
-            const bubbles = $("messages").querySelectorAll(".msg.assistant .bubble");
-            if (bubbles.length) {
-              bubbles[bubbles.length-1].innerHTML = markdown(answer.content);
-            }
-
-            $("content").scrollTop = $("content").scrollHeight;
-          }
-        } catch(err) {}
       }
     }
 
-    if (!answer.content) {
-      answer.content = "The model returned an empty response.";
+    buffer += decoder.decode();
+
+    if (buffer.trim() && !finished) {
+      processLine(buffer);
     }
 
-    if (c.messages.filter(m=>m.role==="user").length===1) {
+    if (!answer.content) {
+      throw new Error("The AI returned an empty response.");
+    }
+
+    if (c.messages.filter(m => m.role === "user").length === 1) {
       await generateChatTitle(c);
     }
 
-  } catch(err) {
-    answer.content = err.name==="AbortError"
-      ? (answer.content||"Generation stopped.")
-      : "Sorry, I couldn't get a response.\n\n"+err.message+"\n\nPlease check that the GenScale backend is deployed and its OpenRouter secret is configured.";
+  } catch (err) {
+    answer.content = err.name === "AbortError"
+      ? (answer.content || "Generation stopped.")
+      : "GenScale error: " + err.message;
   } finally {
     busy = false;
     controller = null;
