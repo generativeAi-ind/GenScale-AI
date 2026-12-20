@@ -341,9 +341,10 @@ async function callBackend(messages,stream=false,signal) {
     method:"POST",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({
-      messages:messages,
-      stream:stream
-    }),
+  messages:messages,
+  stream:stream,
+  userId: GENSCALE_USER_ID
+}),
     signal:signal
   });
 
