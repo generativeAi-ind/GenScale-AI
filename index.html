@@ -46,56 +46,15 @@ header button{background:none;border:0;color:var(--text);font-size:19px}
 .bubble code{font-family:monospace}
 .bubble a{color:#a78bfa}
 .copy{border:0;background:none;color:var(--muted);font-size:12px;margin-top:8px}
-  
-/* GenScale AI thinking animation */
-.thinking {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 12px 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.thinking-orb {
-  width: 27px;
-  height: 27px;
-  border: 2px solid var(--border);
-  border-top-color: var(--accent);
-  border-right-color: var(--accent);
-  border-radius: 50%;
-  animation: genscale-spin 0.8s linear infinite;
-}
-
-.thinking-text {
-  animation: genscale-pulse 1.5s ease-in-out infinite;
-}
-
-.thinking-dots span {
-  animation: genscale-dot 1.2s infinite;
-  opacity: 0.2;
-}
-
-.thinking-dots span:nth-child(2) {
-  animation-delay: 0.2s;
-}
-
-.thinking-dots span:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes genscale-spin {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes genscale-pulse {
-  50% { opacity: 0.5; }
-}
-
-@keyframes genscale-dot {
-  50% { opacity: 1; }
-}
-
+.thinking{display:flex;align-items:center;gap:11px;padding:12px 0;color:var(--muted);font-size:13px}
+.thinking-orb{width:27px;height:27px;border:2px solid var(--border);border-top-color:var(--accent);border-right-color:var(--accent);border-radius:50%;animation:genscale-spin .8s linear infinite}
+.thinking-text{animation:genscale-pulse 1.5s ease-in-out infinite}
+.thinking-dots span{animation:genscale-dot 1.2s infinite;opacity:.2}
+.thinking-dots span:nth-child(2){animation-delay:.2s}
+.thinking-dots span:nth-child(3){animation-delay:.4s}
+@keyframes genscale-spin{to{transform:rotate(360deg)}}
+@keyframes genscale-pulse{50%{opacity:.5}}
+@keyframes genscale-dot{50%{opacity:1}}
 .composer-wrap{padding:12px 18px 18px}
 .composer{width:min(790px,100%);margin:auto;display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:10px 12px}
 #input{flex:1;resize:none;max-height:160px;min-height:32px;background:none;border:0;outline:0;color:var(--text);padding:8px}
@@ -177,7 +136,7 @@ header{padding:0 12px}
 <label>Personalize Genscale</label>
 <textarea id="systemPrompt"></textarea>
 </div>
-<p style="font-size:12px;color:var(--muted)">GenScale AI is connected to its secure AI service.</p>
+<p style="font-size:12px;color:var(--muted)">GenScale AI is connected to its AI service.</p>
 <div class="actions">
 <button class="btn" id="close">Cancel</button>
 <button class="btn primary" id="save">Save settings</button>
@@ -188,19 +147,17 @@ header{padding:0 12px}
 <script>
 (() => {
 "use strict";
+
 const GENSCALE_USER_ID = (() => {
   let id = localStorage.getItem("gs_user_id");
-
   if (!id) {
     id = crypto.randomUUID();
     localStorage.setItem("gs_user_id", id);
   }
-
   return id;
 })();
-const $ = id => document.getElementById(id);
 
-// Your secure Cloudflare backend
+const $ = id => document.getElementById(id);
 const API_URL = "https://genscale-backend.srikarpandu500.workers.dev";
 
 const DEFAULT_PROMPT = "You are Genscale AI, a smart, friendly, and powerful all-in-one AI assistant. Provide accurate, helpful, and natural responses. Understand context, think logically, solve problems, assist with coding, creativity, research, and everyday tasks. Keep simple answers short and explain complex topics clearly. Adapt to the user's tone and language. Never make up information. Be conversational, intelligent, and reliable.";
@@ -364,6 +321,7 @@ function openChat(id) {
 
 function addMessage(role,content) {
   let c = current();
+
   if (!c) {
     newChat();
     c = current();
@@ -385,17 +343,16 @@ function resizeInput() {
   $("input").style.height = Math.min($("input").scrollHeight,160)+"px";
 }
 
-// All AI requests go through Cloudflare
 async function callBackend(messages,stream=false,signal) {
   const response = await fetch(API_URL,{
     method:"POST",
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({
-  messages:messages,
-  stream:stream,
-  userId: GENSCALE_USER_ID
-}),
-    signal:signal
+      messages,
+      stream,
+      userId:GENSCALE_USER_ID
+    }),
+    signal
   });
 
   if (!response.ok) {
@@ -453,8 +410,6 @@ async function generateChatTitle(chat) {
   renderHistory();
 }
 
-
-
 async function sendMessage(e) {
   if (e) e.preventDefault();
   if (busy) return;
@@ -464,10 +419,10 @@ async function sendMessage(e) {
 
   $("input").value = "";
   resizeInput();
-  addMessage("user", text);
+  addMessage("user",text);
 
   const c = current();
-  const answer = { role: "assistant", content: "" };
+  const answer = {role:"assistant",content:""};
   c.messages.push(answer);
 
   busy = true;
@@ -475,43 +430,31 @@ async function sendMessage(e) {
   controller = new AbortController();
   render();
 
-  const bubbles = $("messages").querySelectorAll(
-    ".msg.assistant .bubble"
-  );
+  const bubbles = $("messages").querySelectorAll(".msg.assistant .bubble");
 
   if (bubbles.length) {
-    bubbles[bubbles.length - 1].innerHTML = `
+    bubbles[bubbles.length-1].innerHTML = `
       <div class="thinking">
         <div class="thinking-orb"></div>
         <span class="thinking-text">
           GenScale is thinking
-          <span class="thinking-dots">
-            <span>.</span><span>.</span><span>.</span>
-          </span>
+          <span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>
         </span>
-      </div>
-    `;
+      </div>`;
   }
 
   try {
     const messages = [];
 
     if (systemPrompt.trim()) {
-      messages.push({
-        role: "system",
-        content: systemPrompt.trim()
-      });
+      messages.push({role:"system",content:systemPrompt.trim()});
     }
 
-    c.messages.filter(m => m !== answer).forEach(m => {
-      messages.push({ role: m.role, content: m.content });
+    c.messages.filter(m=>m!==answer).forEach(m=>{
+      messages.push({role:m.role,content:m.content});
     });
 
-    const response = await callBackend(
-      messages,
-      true,
-      controller.signal
-    );
+    const response = await callBackend(messages,true,controller.signal);
 
     if (!response.body) {
       throw new Error("The server returned no response stream.");
@@ -519,26 +462,21 @@ async function sendMessage(e) {
 
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
-
     let buffer = "";
     let finished = false;
 
     function processLine(line) {
       const trimmed = line.trim();
-
       if (!trimmed.startsWith("data:")) return false;
 
       const payload = trimmed.slice(5).trim();
-
       if (payload === "[DONE]") return true;
       if (!payload) return false;
 
       const data = JSON.parse(payload);
 
       if (data.error) {
-        throw new Error(
-          data.error.message || JSON.stringify(data.error)
-        );
+        throw new Error(data.error.message || JSON.stringify(data.error));
       }
 
       const delta = data.choices?.[0]?.delta?.content;
@@ -546,13 +484,10 @@ async function sendMessage(e) {
       if (typeof delta === "string") {
         answer.content += delta;
 
-        const currentBubbles = $("messages").querySelectorAll(
-          ".msg.assistant .bubble"
-        );
+        const currentBubbles = $("messages").querySelectorAll(".msg.assistant .bubble");
 
         if (currentBubbles.length) {
-          currentBubbles[currentBubbles.length - 1].innerHTML =
-            markdown(answer.content);
+          currentBubbles[currentBubbles.length-1].innerHTML = markdown(answer.content);
         }
 
         $("content").scrollTop = $("content").scrollHeight;
@@ -563,11 +498,9 @@ async function sendMessage(e) {
 
     while (!finished) {
       const result = await reader.read();
-
       if (result.done) break;
 
-      buffer += decoder.decode(result.value, { stream: true });
-
+      buffer += decoder.decode(result.value,{stream:true});
       const lines = buffer.split("\n");
       buffer = lines.pop() || "";
 
@@ -586,17 +519,18 @@ async function sendMessage(e) {
     }
 
     if (!answer.content) {
-      throw new Error("The AI returned an empty response.");
+      throw new Error("The AI returned an empty response. Check the backend and OpenRouter model.");
     }
 
-    if (c.messages.filter(m => m.role === "user").length === 1) {
+    if (c.messages.filter(m=>m.role==="user").length===1) {
       await generateChatTitle(c);
     }
 
-  } catch (err) {
-    answer.content = err.name === "AbortError"
-      ? (answer.content || "Generation stopped.")
-      : "GenScale error: " + err.message;
+  } catch(err) {
+    answer.content = err.name==="AbortError"
+      ? (answer.content||"Generation stopped.")
+      : "GenScale error: "+err.message;
+
   } finally {
     busy = false;
     controller = null;
@@ -606,3 +540,71 @@ async function sendMessage(e) {
     render();
   }
 }
+
+// EVENT LISTENERS — required to make the interface work
+
+$("chatForm").addEventListener("submit",sendMessage);
+
+$("send").addEventListener("click",e=>{
+  if (busy) {
+    e.preventDefault();
+    controller?.abort();
+  }
+});
+
+$("newChat").addEventListener("click",newChat);
+$("newTop").addEventListener("click",newChat);
+
+$("settingsBtn").addEventListener("click",showSettings);
+$("settingsTop").addEventListener("click",showSettings);
+$("close").addEventListener("click",hideSettings);
+
+$("save").addEventListener("click",()=>{
+  systemPrompt = $("systemPrompt").value;
+  localStorage.setItem("gs_prompt",systemPrompt);
+  hideSettings();
+});
+
+$("modal").addEventListener("click",e=>{
+  if (e.target === $("modal")) hideSettings();
+});
+
+$("themeBtn").addEventListener("click",()=>{
+  document.body.classList.toggle("light");
+  const light = document.body.classList.contains("light");
+  $("themeBtn").textContent = light ? "☾ Dark mode" : "☀ Light mode";
+  localStorage.setItem("gs_theme",light?"light":"dark");
+});
+
+if (localStorage.getItem("gs_theme")==="light") {
+  document.body.classList.add("light");
+  $("themeBtn").textContent = "☾ Dark mode";
+}
+
+$("menuBtn").addEventListener("click",()=>{
+  $("sidebar").classList.toggle("open");
+});
+
+$("input").addEventListener("input",resizeInput);
+
+$("input").addEventListener("keydown",e=>{
+  if (e.key==="Enter" && !e.shiftKey) {
+    e.preventDefault();
+    $("chatForm").requestSubmit();
+  }
+});
+
+document.querySelectorAll(".suggestion").forEach(button=>{
+  button.addEventListener("click",()=>{
+    $("input").value = button.dataset.prompt || "";
+    sendMessage();
+  });
+});
+
+// INITIALIZE APPLICATION
+render();
+
+})();
+</script>
+</body>
+</html>
