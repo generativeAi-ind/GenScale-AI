@@ -15,7 +15,7 @@ button{cursor:pointer}
 .app{display:flex;height:100vh}
 .sidebar{width:260px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
 .brand{padding:22px;font-size:19px;font-weight:bold}
-.logo{display:inline-grid;place-items:center;background:linear-gradient(135deg,#6558f4,#a44cf4);width:36px;height:36px;border-radius:12px;margin-right:8px;color:white}
+.brand::before{content:none!important;display:none!important}
 .new{margin:10px 15px 25px;padding:15px;border:0;border-radius:30px;background:var(--panel);color:var(--text);text-align:left}
 .label{padding:8px 18px;color:var(--muted);font-size:11px;text-transform:uppercase}
 #history{overflow:auto;flex:1;padding:5px}
@@ -76,7 +76,7 @@ header{padding:0 12px}
 <body>
 <div class="app">
 <aside class="sidebar" id="sidebar">
-<div class="brand"><span class="logo">G</span> Genscale</div>
+<div class="brand">Genscale</div>
 <button class="new" id="newChat">＋ &nbsp; New chat</button>
 <div class="label">Recent chats</div>
 <div id="history"></div>
