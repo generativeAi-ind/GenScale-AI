@@ -28,7 +28,6 @@ button{cursor:pointer}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 header{height:65px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 22px}
 header button{background:none;border:0;color:var(--text);font-size:19px}
-.modelname{font-size:11px;color:var(--muted);margin-top:4px}
 #content{flex:1;overflow-y:auto}
 .welcome{width:min(600px,90%);margin:70px auto;text-align:center}
 .biglogo{margin:auto auto 22px;width:66px;height:66px;border-radius:20px;background:linear-gradient(135deg,#6558f4,#a44cf4);display:grid;place-items:center;font-size:30px}
@@ -49,7 +48,7 @@ header button{background:none;border:0;color:var(--text);font-size:19px}
 .copy{border:0;background:none;color:var(--muted);font-size:12px;margin-top:8px}
 .composer-wrap{padding:12px 18px 18px}
 .composer{width:min(790px,100%);margin:auto;display:flex;align-items:flex-end;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:22px;padding:10px 12px}
-textarea{flex:1;resize:none;max-height:160px;min-height:32px;background:none;border:0;outline:0;color:var(--text);padding:8px}
+#input{flex:1;resize:none;max-height:160px;min-height:32px;background:none;border:0;outline:0;color:var(--text);padding:8px}
 .send{width:40px;height:40px;border:0;border-radius:50%;background:var(--text);color:var(--bg);font-size:20px}
 .note{text-align:center;color:var(--muted);font-size:11px;margin-top:9px}
 .modalbg{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:15px}
@@ -57,8 +56,7 @@ textarea{flex:1;resize:none;max-height:160px;min-height:32px;background:none;bor
 .modal h2{margin-top:0}
 .field{margin:15px 0}
 .field label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
-.field input,.field textarea{width:100%;background:var(--panel);border:1px solid var(--border);padding:11px;border-radius:8px;color:var(--text)}
-.field textarea{min-height:100px}
+.field textarea{width:100%;background:var(--panel);border:1px solid var(--border);padding:11px;border-radius:8px;color:var(--text);min-height:130px}
 .actions{display:flex;justify-content:flex-end;gap:10px}
 .btn{padding:10px 15px;border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px}
 .primary{background:var(--accent);border-color:var(--accent);color:white}
@@ -89,7 +87,7 @@ header{padding:0 12px}
 <header>
 <div style="display:flex;gap:18px;align-items:center">
 <button id="menuBtn">☰</button>
-<div><b>Genscale</b><div class="modelname" id="modelLabel"></div></div>
+<b>Genscale</b>
 </div>
 <div>
 <button id="newTop">＋</button>
@@ -108,7 +106,6 @@ header{padding:0 12px}
 <button class="suggestion" data-prompt="Help me write something engaging.">✍️ Write something<small>Create or improve your writing</small></button>
 <button class="suggestion" data-prompt="Help me build a website.">⌨ Build something<small>Explore coding and development</small></button>
 </div>
-<p id="keyHint" style="font-size:12px;margin-top:30px">Add your OpenRouter API key in Settings to get started.</p>
 </div>
 <div class="messages hidden" id="messages"></div>
 </div>
@@ -127,18 +124,10 @@ header{padding:0 12px}
 <div class="modal">
 <h2>Settings</h2>
 <div class="field">
-<label>OpenRouter API key</label>
-<input id="apiKey" type="password" placeholder="sk-or-v1-...">
+<label>Personalize Genscale</label>
+<textarea id="systemPrompt"></textarea>
 </div>
-<div class="field">
-<label>Model ID</label>
-<input id="model" placeholder="provider/model-name:free">
-</div>
-<div class="field">
-<label>System prompt</label>
-<textarea id="systemPrompt">You are Genscale AI, a smart, friendly, and powerful all-in-one AI assistant. Provide accurate, helpful, and natural responses. Understand context, think logically, solve problems, assist with coding, creativity, research, and everyday tasks. Keep simple answers short and explain complex topics clearly. Adapt to the user's tone and language. Never make up information. Be conversational, intelligent, and reliable.</textarea>
-</div>
-<p id="status" style="font-size:12px;color:var(--muted)">Your API key is stored in this browser.</p>
+<p style="font-size:12px;color:var(--muted)">GenScale AI is connected to its secure AI service.</p>
 <div class="actions">
 <button class="btn" id="close">Cancel</button>
 <button class="btn primary" id="save">Save settings</button>
@@ -151,324 +140,419 @@ header{padding:0 12px}
 "use strict";
 
 const $ = id => document.getElementById(id);
-const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free";
+
+// Your secure Cloudflare backend
+const API_URL = "https://genscale-backend.srikarpandu500.workers.dev";
+
 const DEFAULT_PROMPT = "You are Genscale AI, a smart, friendly, and powerful all-in-one AI assistant. Provide accurate, helpful, and natural responses. Understand context, think logically, solve problems, assist with coding, creativity, research, and everyday tasks. Keep simple answers short and explain complex topics clearly. Adapt to the user's tone and language. Never make up information. Be conversational, intelligent, and reliable.";
 
-let apiKey = localStorage.getItem("gs_key") || "";
-let model = localStorage.getItem("gs_model") || DEFAULT_MODEL;
 let systemPrompt = localStorage.getItem("gs_prompt") || DEFAULT_PROMPT;
 let chats = [];
-try { chats = JSON.parse(localStorage.getItem("gs_chats") || "[]"); } catch(e) {}
+
+try {
+  chats = JSON.parse(localStorage.getItem("gs_chats") || "[]");
+} catch(e) {}
+
 if (!Array.isArray(chats)) chats = [];
 
 let active = null;
 let busy = false;
 let controller = null;
 
-function saveChats(){
+function saveChats() {
   localStorage.setItem("gs_chats", JSON.stringify(chats));
 }
-function current(){
+
+function current() {
   return chats.find(c => c.id === active);
 }
-function escapeHTML(s){
-  return String(s).replace(/[&<>"']/g,c=>({
+
+function escapeHTML(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   })[c]);
 }
-function markdown(s){
+
+function markdown(s) {
   let out = escapeHTML(s);
   const blocks = [];
-  out = out.replace(/```([\w+-]*)\n?([\s\S]*?)```/g,(_,lang,code)=>{
-    blocks.push("<pre><code>"+code.replace(/\n$/,"")+"</code></pre>");
-    return "%%BLOCK"+(blocks.length-1)+"%%";
+
+  out = out.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (_,lang,code) => {
+    blocks.push("<pre><code>" + code.replace(/\n$/,"") + "</code></pre>");
+    return "%%BLOCK" + (blocks.length-1) + "%%";
   });
+
   out = out.replace(/`([^`\n]+)`/g,"<code>$1</code>");
   out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
   out = out.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
   out = out.replace(/\*([^*\n]+)\*/g,"<i>$1</i>");
   out = out.split(/\n{2,}/).map(p=>"<p>"+p.replace(/\n/g,"<br>")+"</p>").join("");
+
   return out.replace(/%%BLOCK(\d+)%%/g,(_,i)=>blocks[+i]||"");
 }
-function showSettings(){
-  $("apiKey").value = apiKey;
-  $("model").value = model;
+
+function showSettings() {
   $("systemPrompt").value = systemPrompt;
   $("modal").classList.remove("hidden");
 }
-function hideSettings(){ $("modal").classList.add("hidden"); }
 
-function renderHistory(){
+function hideSettings() {
+  $("modal").classList.add("hidden");
+}
+
+function renderHistory() {
   $("history").innerHTML = "";
-  if(!chats.length){
-    $("history").innerHTML='<p style="padding:15px;color:var(--muted);font-size:12px">Your conversations will appear here.</p>';
+
+  if (!chats.length) {
+    $("history").innerHTML = '<p style="padding:15px;color:var(--muted);font-size:12px">Your conversations will appear here.</p>';
     return;
   }
-  [...chats].sort((a,b)=>b.updated-a.updated).forEach(c=>{
-    const row=document.createElement("div");
-    row.className="chatitem"+(c.id===active?" active":"");
-    const name=document.createElement("span");
-    name.textContent=c.title;
-    name.onclick=()=>openChat(c.id);
-    const del=document.createElement("button");
-    del.className="del";
-    del.textContent="×";
-    del.onclick=e=>{
+
+  [...chats].sort((a,b)=>b.updated-a.updated).forEach(c => {
+    const row = document.createElement("div");
+    row.className = "chatitem" + (c.id===active?" active":"");
+
+    const name = document.createElement("span");
+    name.textContent = c.title;
+    name.onclick = () => openChat(c.id);
+
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "×";
+
+    del.onclick = e => {
       e.stopPropagation();
-      if(!confirm("Delete this chat?"))return;
-      chats=chats.filter(x=>x.id!==c.id);
-      if(active===c.id)active=null;
-      saveChats();render();
+      if (!confirm("Delete this chat?")) return;
+      chats = chats.filter(x=>x.id!==c.id);
+      if (active===c.id) active=null;
+      saveChats();
+      render();
     };
+
     row.append(name,del);
     $("history").append(row);
   });
 }
-function render(){
-  const c=current();
-  const has=!!(c&&c.messages.length);
+
+function render() {
+  const c = current();
+  const has = !!(c && c.messages.length);
+
   $("welcome").classList.toggle("hidden",has);
   $("messages").classList.toggle("hidden",!has);
-  $("messages").innerHTML="";
-  if(has){
-    c.messages.forEach(m=>{
-      const row=document.createElement("div");
-      row.className="msg "+m.role;
-      const avatar=document.createElement("div");
-      avatar.className="avatar";
-      avatar.textContent=m.role==="user"?"U":"G";
-      const bubble=document.createElement("div");
-      bubble.className="bubble";
-      bubble.innerHTML=m.role==="assistant"?markdown(m.content):escapeHTML(m.content).replace(/\n/g,"<br>");
-      if(m.role==="assistant"&&m.content){
-        const copy=document.createElement("button");
-        copy.className="copy";
-        copy.textContent="Copy";
-        copy.onclick=async()=>{
-          try{await navigator.clipboard.writeText(m.content);copy.textContent="Copied";}
-          catch(e){copy.textContent="Copy unavailable";}
+  $("messages").innerHTML = "";
+
+  if (has) {
+    c.messages.forEach(m => {
+      const row = document.createElement("div");
+      row.className = "msg " + m.role;
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = m.role==="user"?"U":"G";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      bubble.innerHTML = m.role==="assistant"
+        ? markdown(m.content)
+        : escapeHTML(m.content).replace(/\n/g,"<br>");
+
+      if (m.role==="assistant" && m.content) {
+        const copy = document.createElement("button");
+        copy.className = "copy";
+        copy.textContent = "Copy";
+        copy.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(m.content);
+            copy.textContent = "Copied";
+          } catch(e) {
+            copy.textContent = "Copy unavailable";
+          }
         };
         bubble.append(document.createElement("br"),copy);
       }
+
       row.append(avatar,bubble);
       $("messages").append(row);
     });
   }
+
   renderHistory();
-  $("content").scrollTop=$("content").scrollHeight;
+  $("content").scrollTop = $("content").scrollHeight;
 }
-function newChat(){
-  const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2),title:"New chat",messages:[],updated:Date.now()};
-  chats.push(c);active=c.id;saveChats();render();
+
+function newChat() {
+  const c = {
+    id: Date.now().toString(36)+Math.random().toString(36).slice(2),
+    title: "New chat",
+    messages: [],
+    updated: Date.now()
+  };
+
+  chats.push(c);
+  active = c.id;
+  saveChats();
+  render();
   $("input").focus();
   $("sidebar").classList.remove("open");
 }
-function openChat(id){active=id;render();$("sidebar").classList.remove("open");}
-function addMessage(role,content){
-  let c=current();
-  if(!c){newChat();c=current();}
-  c.messages.push({role,content});
-  if(c.title==="New chat"&&role==="user")c.title="Generating title...";
-  c.updated=Date.now();saveChats();render();
-}
-function resizeInput(){
-  $("input").style.height="auto";
-  $("input").style.height=Math.min($("input").scrollHeight,160)+"px";
+
+function openChat(id) {
+  active = id;
+  render();
+  $("sidebar").classList.remove("open");
 }
 
-async function generateChatTitle(chat){
-  try{
-    const conversation=chat.messages
+function addMessage(role,content) {
+  let c = current();
+  if (!c) {
+    newChat();
+    c = current();
+  }
+
+  c.messages.push({role,content});
+
+  if (c.title==="New chat" && role==="user") {
+    c.title = "Generating title...";
+  }
+
+  c.updated = Date.now();
+  saveChats();
+  render();
+}
+
+function resizeInput() {
+  $("input").style.height = "auto";
+  $("input").style.height = Math.min($("input").scrollHeight,160)+"px";
+}
+
+// All AI requests go through Cloudflare
+async function callBackend(messages,stream=false,signal) {
+  const response = await fetch(API_URL,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+      messages:messages,
+      stream:stream
+    }),
+    signal:signal
+  });
+
+  if (!response.ok) {
+    let errorText = "";
+    try {
+      const data = await response.json();
+      errorText = data.error?.message || data.error || JSON.stringify(data);
+    } catch(e) {
+      errorText = response.statusText;
+    }
+    throw new Error("GenScale server "+response.status+": "+errorText);
+  }
+
+  return response;
+}
+
+async function generateChatTitle(chat) {
+  try {
+    const conversation = chat.messages
       .filter(m=>m.role==="user"||m.role==="assistant")
       .slice(0,4)
       .map(m=>m.role+": "+m.content)
       .join("\n");
 
-    const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
-      method:"POST",
-      headers:{
-        "Authorization":"Bearer "+apiKey.trim(),
-        "Content-Type":"application/json",
-        "HTTP-Referer":location.origin,
-        "X-Title":"Genscale AI"
+    const response = await callBackend([
+      {
+        role:"system",
+        content:"Give this conversation a short, clear title, like a ChatGPT chat title. Use 2 to 6 words. Capture the main topic, not a greeting. Return only the title, without quotes or punctuation."
       },
-      body:JSON.stringify({
-        model:model.trim(),
-        messages:[
-          {role:"system",content:"Give this conversation a short, clear title, like a ChatGPT chat title. Use 2 to 6 words. Capture the main topic, not a greeting. Return only the title, without quotes or punctuation."},
-          {role:"user",content:conversation}
-        ],
-        stream:false,
-        max_tokens:30
-      })
-    });
-    if(!response.ok)throw new Error("Title request failed");
-    const data=await response.json();
-    let title=data.choices?.[0]?.message?.content?.trim();
-    if(!title)throw new Error("No title returned");
-    title=title.replace(/^['"“”]+|['"“”]+$/g,"").replace(/\s+/g," ").slice(0,55);
-    chat.title=title||"New chat";
-  }catch(error){
-    const firstUser=chat.messages.find(m=>m.role==="user");
-    chat.title=firstUser?(firstUser.content.trim().slice(0,34)||"New chat"):"New chat";
+      {
+        role:"user",
+        content:conversation
+      }
+    ],false);
+
+    const data = await response.json();
+    let title = data.choices?.[0]?.message?.content?.trim();
+
+    if (!title) throw new Error("No title returned");
+
+    title = title.replace(/^['"“”]+|['"“”]+$/g,"")
+      .replace(/\s+/g," ").slice(0,55);
+
+    chat.title = title || "New chat";
+
+  } catch(error) {
+    const firstUser = chat.messages.find(m=>m.role==="user");
+    chat.title = firstUser
+      ? (firstUser.content.trim().slice(0,34)||"New chat")
+      : "New chat";
   }
-  chat.updated=Date.now();
+
+  chat.updated = Date.now();
   saveChats();
   renderHistory();
 }
 
-async function sendMessage(e){
-  if(e)e.preventDefault();
-  if(busy)return;
-  const text=$("input").value.trim();
-  if(!text)return;
+async function sendMessage(e) {
+  if (e) e.preventDefault();
+  if (busy) return;
 
-  if(!apiKey){
-    showSettings();
-    $("status").textContent="Enter your OpenRouter API key first.";
-    return;
-  }
-  if(!model.trim()){
-    showSettings();
-    $("status").textContent="Enter a model ID.";
-    return;
-  }
+  const text = $("input").value.trim();
+  if (!text) return;
 
-  $("input").value="";
+  $("input").value = "";
   resizeInput();
   addMessage("user",text);
 
-  const c=current();
-  const answer={role:"assistant",content:""};
+  const c = current();
+  const answer = {role:"assistant",content:""};
   c.messages.push(answer);
-  busy=true;
-  $("send").textContent="■";
-  controller=new AbortController();
+
+  busy = true;
+  $("send").textContent = "■";
+  controller = new AbortController();
   render();
 
-  try{
-    const messages=[];
-    if(systemPrompt.trim())messages.push({role:"system",content:systemPrompt.trim()});
-    c.messages.filter(m=>m!==answer).forEach(m=>messages.push({role:m.role,content:m.content}));
+  try {
+    const messages = [];
 
-    const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
-      method:"POST",
-      headers:{
-        "Authorization":"Bearer "+apiKey.trim(),
-        "Content-Type":"application/json",
-        "HTTP-Referer":location.origin,
-        "X-Title":"Genscale AI"
-      },
-      body:JSON.stringify({
-        model:model.trim(),
-        messages:messages,
-        stream:true
-      }),
-      signal:controller.signal
+    if (systemPrompt.trim()) {
+      messages.push({
+        role:"system",
+        content:systemPrompt.trim()
+      });
+    }
+
+    c.messages.filter(m=>m!==answer).forEach(m=>{
+      messages.push({role:m.role,content:m.content});
     });
 
-    if(!response.ok){
-      let errorText="";
-      try{
-        const data=await response.json();
-        errorText=data.error?.message||JSON.stringify(data);
-      }catch(err){errorText=response.statusText;}
-      throw new Error("OpenRouter "+response.status+": "+errorText);
-    }
+    const response = await callBackend(messages,true,controller.signal);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
 
-    const reader=response.body.getReader();
-    const decoder=new TextDecoder();
-    let buffer="";
-    let finished=false;
+    let buffer = "";
+    let finished = false;
 
-    while(!finished){
-      const result=await reader.read();
-      if(result.done)break;
-      buffer+=decoder.decode(result.value,{stream:true});
-      const lines=buffer.split("\n");
-      buffer=lines.pop()||"";
+    while (!finished) {
+      const result = await reader.read();
+      if (result.done) break;
 
-      for(const line of lines){
-        const trimmed=line.trim();
-        if(!trimmed.startsWith("data:"))continue;
-        const payload=trimmed.slice(5).trim();
-        if(payload==="[DONE]"){finished=true;break;}
-        try{
-          const data=JSON.parse(payload);
-          const delta=data.choices?.[0]?.delta?.content;
-          if(typeof delta==="string"){
-            answer.content+=delta;
-            const bubbles=$("messages").querySelectorAll(".msg.assistant .bubble");
-            if(bubbles.length)bubbles[bubbles.length-1].innerHTML=markdown(answer.content);
-            $("content").scrollTop=$("content").scrollHeight;
+      buffer += decoder.decode(result.value,{stream:true});
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) continue;
+
+        const payload = trimmed.slice(5).trim();
+
+        if (payload==="[DONE]") {
+          finished = true;
+          break;
+        }
+
+        try {
+          const data = JSON.parse(payload);
+          const delta = data.choices?.[0]?.delta?.content;
+
+          if (typeof delta==="string") {
+            answer.content += delta;
+
+            const bubbles = $("messages").querySelectorAll(".msg.assistant .bubble");
+            if (bubbles.length) {
+              bubbles[bubbles.length-1].innerHTML = markdown(answer.content);
+            }
+
+            $("content").scrollTop = $("content").scrollHeight;
           }
-        }catch(err){}
+        } catch(err) {}
       }
     }
-    if(!answer.content)answer.content="The model returned an empty response.";
-    if(c.messages.filter(m=>m.role==="user").length===1){
+
+    if (!answer.content) {
+      answer.content = "The model returned an empty response.";
+    }
+
+    if (c.messages.filter(m=>m.role==="user").length===1) {
       await generateChatTitle(c);
     }
-  }catch(err){
-    answer.content=err.name==="AbortError"?
-      (answer.content||"Generation stopped."):
-      "Sorry, I couldn't get a response.\n\n"+err.message+"\n\nCheck your API key, model ID, and OpenRouter credits.";
-  }finally{
-    busy=false;
-    controller=null;
-    $("send").textContent="↑";
-    c.updated=Date.now();
+
+  } catch(err) {
+    answer.content = err.name==="AbortError"
+      ? (answer.content||"Generation stopped.")
+      : "Sorry, I couldn't get a response.\n\n"+err.message+"\n\nPlease check that the GenScale backend is deployed and its OpenRouter secret is configured.";
+  } finally {
+    busy = false;
+    controller = null;
+    $("send").textContent = "↑";
+    c.updated = Date.now();
     saveChats();
     render();
   }
 }
+
 $("chatForm").addEventListener("submit",sendMessage);
+
 $("send").addEventListener("click",e=>{
-  if(busy){e.preventDefault();controller?.abort();}
+  if (busy) {
+    e.preventDefault();
+    controller?.abort();
+  }
 });
+
 $("input").addEventListener("input",resizeInput);
+
 $("input").addEventListener("keydown",e=>{
-  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}
+  if (e.key==="Enter"&&!e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
 });
-$("newChat").onclick=newChat;
-$("newTop").onclick=newChat;
-$("settingsBtn").onclick=showSettings;
-$("settingsTop").onclick=showSettings;
-$("close").onclick=hideSettings;
-$("modal").onclick=e=>{if(e.target===$("modal"))hideSettings();};
-$("save").onclick=()=>{
-  apiKey=$("apiKey").value.trim();
-  model=$("model").value.trim()||DEFAULT_MODEL;
-  systemPrompt=$("systemPrompt").value;
-  localStorage.setItem("gs_key",apiKey);
-  localStorage.setItem("gs_model",model);
+
+$("newChat").onclick = newChat;
+$("newTop").onclick = newChat;
+$("settingsBtn").onclick = showSettings;
+$("settingsTop").onclick = showSettings;
+$("close").onclick = hideSettings;
+
+$("modal").onclick = e=>{
+  if (e.target===$("modal")) hideSettings();
+};
+
+$("save").onclick = ()=>{
+  systemPrompt = $("systemPrompt").value;
   localStorage.setItem("gs_prompt",systemPrompt);
-  $("modelLabel").textContent=model;
-  $("keyHint").textContent=apiKey?"You're ready to chat. Ask Genscale anything.":"Add your OpenRouter API key in Settings.";
-  $("status").textContent="Settings saved!";
-  setTimeout(hideSettings,400);
+  $("status")?.remove();
+  hideSettings();
 };
-$("menuBtn").onclick=()=>$("sidebar").classList.toggle("open");
-$("themeBtn").onclick=()=>{
+
+$("menuBtn").onclick = ()=>$("sidebar").classList.toggle("open");
+
+$("themeBtn").onclick = ()=>{
   document.body.classList.toggle("light");
-  const light=document.body.classList.contains("light");
+  const light = document.body.classList.contains("light");
   localStorage.setItem("gs_theme",light?"light":"dark");
-  $("themeBtn").textContent=light?"🌙 Dark mode":"☀ Light mode";
+  $("themeBtn").textContent = light?"🌙 Dark mode":"☀ Light mode";
 };
+
 document.querySelectorAll(".suggestion").forEach(btn=>{
-  btn.onclick=()=>{
-    $("input").value=btn.dataset.prompt;
+  btn.onclick = ()=>{
+    $("input").value = btn.dataset.prompt;
     resizeInput();
     $("input").focus();
   };
 });
-if(localStorage.getItem("gs_theme")==="light"){
+
+if (localStorage.getItem("gs_theme")==="light") {
   document.body.classList.add("light");
-  $("themeBtn").textContent="🌙 Dark mode";
+  $("themeBtn").textContent = "🌙 Dark mode";
 }
-$("modelLabel").textContent=model;
-$("keyHint").textContent=apiKey?"You're ready to chat. Ask Genscale anything.":"Add your OpenRouter API key in Settings to get started.";
+
+$("systemPrompt").value = systemPrompt;
 render();
+
 })();
 </script>
 </body>
