@@ -453,6 +453,7 @@ async function generateChatTitle(chat) {
   renderHistory();
 }
 
+
 async function sendMessage(e) {
   if (e) e.preventDefault();
   if (busy) return;
@@ -472,6 +473,25 @@ async function sendMessage(e) {
   $("send").textContent = "■";
   controller = new AbortController();
   render();
+
+  // GenScale thinking indicator
+  const bubbles = $("messages").querySelectorAll(
+    ".msg.assistant .bubble"
+  );
+
+  if (bubbles.length) {
+    bubbles[bubbles.length - 1].innerHTML = `
+      <div class="thinking">
+        <div class="thinking-orb"></div>
+        <span class="thinking-text">
+          GenScale is thinking
+          <span class="thinking-dots">
+            <span>.</span><span>.</span><span>.</span>
+          </span>
+        </span>
+      </div>
+    `;
+  }
 
   try {
     const messages = [];
@@ -552,68 +572,3 @@ async function sendMessage(e) {
     render();
   }
 }
-
-$("chatForm").addEventListener("submit",sendMessage);
-
-$("send").addEventListener("click",e=>{
-  if (busy) {
-    e.preventDefault();
-    controller?.abort();
-  }
-});
-
-$("input").addEventListener("input",resizeInput);
-
-$("input").addEventListener("keydown",e=>{
-  if (e.key==="Enter"&&!e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
-  }
-});
-
-$("newChat").onclick = newChat;
-$("newTop").onclick = newChat;
-$("settingsBtn").onclick = showSettings;
-$("settingsTop").onclick = showSettings;
-$("close").onclick = hideSettings;
-
-$("modal").onclick = e=>{
-  if (e.target===$("modal")) hideSettings();
-};
-
-$("save").onclick = ()=>{
-  systemPrompt = $("systemPrompt").value;
-  localStorage.setItem("gs_prompt",systemPrompt);
-  $("status")?.remove();
-  hideSettings();
-};
-
-$("menuBtn").onclick = ()=>$("sidebar").classList.toggle("open");
-
-$("themeBtn").onclick = ()=>{
-  document.body.classList.toggle("light");
-  const light = document.body.classList.contains("light");
-  localStorage.setItem("gs_theme",light?"light":"dark");
-  $("themeBtn").textContent = light?"🌙 Dark mode":"☀ Light mode";
-};
-
-document.querySelectorAll(".suggestion").forEach(btn=>{
-  btn.onclick = ()=>{
-    $("input").value = btn.dataset.prompt;
-    resizeInput();
-    $("input").focus();
-  };
-});
-
-if (localStorage.getItem("gs_theme")==="light") {
-  document.body.classList.add("light");
-  $("themeBtn").textContent = "🌙 Dark mode";
-}
-
-$("systemPrompt").value = systemPrompt;
-render();
-
-})();
-</script>
-</body>
-</html>
