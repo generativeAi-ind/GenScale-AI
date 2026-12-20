@@ -138,7 +138,16 @@ header{padding:0 12px}
 <script>
 (() => {
 "use strict";
+const GENSCALE_USER_ID = (() => {
+  let id = localStorage.getItem("gs_user_id");
 
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("gs_user_id", id);
+  }
+
+  return id;
+})();
 const $ = id => document.getElementById(id);
 
 // Your secure Cloudflare backend
