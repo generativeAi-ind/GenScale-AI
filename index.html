@@ -15,7 +15,6 @@ button{cursor:pointer}
 .app{display:flex;height:100vh}
 .sidebar{width:260px;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
 .brand{padding:22px;font-size:19px;font-weight:bold}
-.brand::before{content:none!important;display:none!important}
 .new{margin:10px 15px 25px;padding:15px;border:0;border-radius:30px;background:var(--panel);color:var(--text);text-align:left}
 .label{padding:8px 18px;color:var(--muted);font-size:11px;text-transform:uppercase}
 #history{overflow:auto;flex:1;padding:5px}
@@ -82,7 +81,7 @@ header{padding:0 12px}
 <div id="history"></div>
 <div class="bottom">
 <button class="sidebtn" id="settingsBtn">⚙ &nbsp; Settings</button>
-<button class="sidebtn" id="themeBtn">☀ &nbsp; Light mode</button>
+<button class="sidebtn" id="themeBtn">☀ Light mode</button>
 </div>
 </aside>
 
@@ -269,12 +268,53 @@ function addMessage(role,content){
   let c=current();
   if(!c){newChat();c=current();}
   c.messages.push({role,content});
-  if(c.title==="New chat"&&role==="user")c.title=content.slice(0,34);
+  if(c.title==="New chat"&&role==="user")c.title="Generating title...";
   c.updated=Date.now();saveChats();render();
 }
 function resizeInput(){
   $("input").style.height="auto";
   $("input").style.height=Math.min($("input").scrollHeight,160)+"px";
+}
+
+async function generateChatTitle(chat){
+  try{
+    const conversation=chat.messages
+      .filter(m=>m.role==="user"||m.role==="assistant")
+      .slice(0,4)
+      .map(m=>m.role+": "+m.content)
+      .join("\n");
+
+    const response=await fetch("https://openrouter.ai/api/v1/chat/completions",{
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer "+apiKey.trim(),
+        "Content-Type":"application/json",
+        "HTTP-Referer":location.origin,
+        "X-Title":"Genscale AI"
+      },
+      body:JSON.stringify({
+        model:model.trim(),
+        messages:[
+          {role:"system",content:"Give this conversation a short, clear title, like a ChatGPT chat title. Use 2 to 6 words. Capture the main topic, not a greeting. Return only the title, without quotes or punctuation."},
+          {role:"user",content:conversation}
+        ],
+        stream:false,
+        max_tokens:30
+      })
+    });
+    if(!response.ok)throw new Error("Title request failed");
+    const data=await response.json();
+    let title=data.choices?.[0]?.message?.content?.trim();
+    if(!title)throw new Error("No title returned");
+    title=title.replace(/^['"“”]+|['"“”]+$/g,"").replace(/\s+/g," ").slice(0,55);
+    chat.title=title||"New chat";
+  }catch(error){
+    const firstUser=chat.messages.find(m=>m.role==="user");
+    chat.title=firstUser?(firstUser.content.trim().slice(0,34)||"New chat"):"New chat";
+  }
+  chat.updated=Date.now();
+  saveChats();
+  renderHistory();
 }
 
 async function sendMessage(e){
@@ -366,6 +406,9 @@ async function sendMessage(e){
       }
     }
     if(!answer.content)answer.content="The model returned an empty response.";
+    if(c.messages.filter(m=>m.role==="user").length===1){
+      await generateChatTitle(c);
+    }
   }catch(err){
     answer.content=err.name==="AbortError"?
       (answer.content||"Generation stopped."):
