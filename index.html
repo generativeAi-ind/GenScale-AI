@@ -5,9 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GenScale AI</title>
-
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-
 <style>
 :root{--bg:#fff;--side:#f5f5f5;--card:#eee;--text:#202123;--muted:#777;--border:#e5e5e5;--accent:#6554e8}
 .dark{--bg:#171717;--side:#202020;--card:#303030;--text:#f5f5f5;--muted:#aaa;--border:#383838;--accent:#9587ff}
@@ -18,19 +16,21 @@ button{cursor:pointer}
 .auth{min-height:100dvh;display:grid;place-items:center;padding:20px}
 .auth-card{width:100%;max-width:390px;border:1px solid var(--border);border-radius:18px;padding:28px;background:var(--bg)}
 .brand{text-align:center;font-size:27px;font-weight:800;margin-bottom:12px}
-.brand span{color:var(--accent)}
+.brand span,.side-brand span{color:var(--accent)}
 .auth-card h2{text-align:center}
 .muted{text-align:center;color:var(--muted);font-size:14px}
 .field{width:100%;padding:13px;margin:8px 0;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
 .primary{width:100%;padding:13px;border:0;border-radius:9px;background:var(--accent);color:white;font-weight:bold;margin-top:12px}
+.primary:disabled{opacity:.6}
 .switch{border:0;background:none;color:var(--accent);padding:10px}
-.error{color:#e05252;font-size:13px;min-height:20px}
+.link-button{border:0;background:none;color:var(--accent);padding:8px 0;font-size:13px}
+.error{color:#e05252;font-size:13px;min-height:20px;line-height:1.5}
+.success{color:#199b63;font-size:13px;min-height:20px;line-height:1.5}
 .google-divider{text-align:center;margin:18px 0;color:var(--muted);font-size:13px}
 #googleButton{display:flex;justify-content:center;min-height:42px;margin:12px 0}
 .app{display:flex;height:100dvh;overflow:hidden}
 .sidebar{width:255px;background:var(--side);padding:16px;display:flex;flex-direction:column;gap:13px;flex-shrink:0}
 .side-brand{font-size:22px;font-weight:800;padding:8px}
-.side-brand span{color:var(--accent)}
 .side-button,.new-chat{padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);text-align:left}
 .chat-list{flex:1;overflow:auto}
 .chat-item{padding:11px;border-radius:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
@@ -67,12 +67,14 @@ button{cursor:pointer}
 }
 </style>
 </head>
-
 <body>
 
 <section class="auth" id="auth">
 <div class="auth-card">
 <div class="brand">GenScale <span>AI</span></div>
+
+<!-- LOGIN / REGISTER -->
+<div id="mainAuth">
 <h2 id="authTitle">Welcome back</h2>
 <p class="muted" id="authSubtitle">Log in to continue to GenScale AI</p>
 
@@ -83,14 +85,60 @@ button{cursor:pointer}
 <button class="primary" id="authSubmit">Log in</button>
 </form>
 
+<div style="text-align:right">
+<button class="link-button" id="forgotLink" type="button">Forgot password?</button>
+</div>
+
 <div class="google-divider">OR CONTINUE WITH</div>
 <div id="googleButton"></div>
 <p class="muted" id="googleStatus"></p>
 
 <p class="muted">
 <span id="switchText">New to GenScale AI?</span>
-<button class="switch" id="switchMode">Create account</button>
+<button class="switch" id="switchMode" type="button">Create account</button>
 </p>
+</div>
+
+<!-- EMAIL VERIFICATION -->
+<div id="verifyPanel" class="hidden">
+<h2>Verify your email</h2>
+<p class="muted">Enter the 6-digit code sent to your email address.</p>
+<p class="muted" id="verifyEmailLabel"></p>
+<form id="verifyForm">
+<input class="field" id="verifyOtp" inputmode="numeric" maxlength="6" placeholder="6-digit verification code" required>
+<div class="error" id="verifyError"></div>
+<button class="primary" id="verifySubmit">Verify email</button>
+</form>
+<button class="link-button" id="resendCode" type="button">Resend verification code</button>
+<button class="link-button" id="backToLogin" type="button">Back to login</button>
+</div>
+
+<!-- FORGOT PASSWORD -->
+<div id="forgotPanel" class="hidden">
+<h2>Forgot password?</h2>
+<p class="muted">Enter your registered email. We'll send a reset code if the account exists.</p>
+<form id="forgotForm">
+<input class="field" id="forgotEmail" type="email" placeholder="Registered email address" required>
+<div class="error" id="forgotError"></div>
+<div class="success" id="forgotSuccess"></div>
+<button class="primary" id="forgotSubmit">Send reset code</button>
+</form>
+<button class="link-button" id="backFromForgot" type="button">Back to login</button>
+</div>
+
+<!-- RESET PASSWORD -->
+<div id="resetPanel" class="hidden">
+<h2>Reset password</h2>
+<p class="muted">Enter the reset code sent to your email and choose a new password.</p>
+<form id="resetForm">
+<input class="field" id="resetOtp" inputmode="numeric" maxlength="6" placeholder="6-digit reset code" required>
+<input class="field" id="newPassword" type="password" minlength="8" maxlength="128" placeholder="New password" required>
+<input class="field" id="confirmPassword" type="password" minlength="8" maxlength="128" placeholder="Confirm new password" required>
+<div class="error" id="resetError"></div>
+<button class="primary" id="resetSubmit">Reset password</button>
+</form>
+<button class="link-button" id="backFromReset" type="button">Back to login</button>
+</div>
 </div>
 </section>
 
@@ -103,7 +151,6 @@ button{cursor:pointer}
 <button class="side-button" onclick="toggleTheme()">◐ Appearance</button>
 <button class="side-button" onclick="logout()">↪ Log out</button>
 </aside>
-
 <main class="main">
 <header class="topbar">
 <div><button class="icon" onclick="toggleSidebar()">☰</button> <b>GenScale AI</b></div>
@@ -128,14 +175,20 @@ const API="https://genscale-backend-v2.srikarpandu500.workers.dev/";
 const GOOGLE_CLIENT_ID="254814646924-0g4n6damii0323pk145l7lgjqfjg4no4.apps.googleusercontent.com";
 const TOKEN_KEY="gs_auth_token";
 const USER_KEY="gs_auth_user";
+const $=id=>document.getElementById(id);
 
 let token=localStorage.getItem(TOKEN_KEY);
 let user=null;
 try{user=JSON.parse(localStorage.getItem(USER_KEY)||"null")}catch{}
 
-let mode="login",chats=[],currentId=null,busy=false;
-const $=id=>document.getElementById(id);
-const messagesEl=$("messages"),promptEl=$("prompt"),sendBtn=$("sendBtn");
+let mode="login";
+let chats=[],currentId=null,busy=false;
+let pendingEmail="",pendingPassword="",pendingFlow="register";
+let resetEmail="";
+
+const messagesEl=$("messages");
+const promptEl=$("prompt");
+const sendBtn=$("sendBtn");
 
 async function api(data,authenticated=false){
  const headers={"Content-Type":"application/json"};
@@ -144,13 +197,26 @@ async function api(data,authenticated=false){
   method:"POST",headers,body:JSON.stringify(data)
  });
  const result=await response.json();
- if(!response.ok)throw new Error(result.error||"Request failed");
+ if(!response.ok){
+  const error=new Error(result.error||"Request failed");
+  error.status=response.status;
+  error.code=result.code;
+  error.verificationRequired=result.verificationRequired;
+  throw error;
+ }
  return result;
+}
+
+function showAuthPanel(panel){
+ ["mainAuth","verifyPanel","forgotPanel","resetPanel"].forEach(id=>{
+  $(id).classList.toggle("hidden",id!==panel);
+ });
 }
 
 function showAuth(){
  $("auth").classList.remove("hidden");
  $("app").classList.add("hidden");
+ showAuthPanel("mainAuth");
 }
 
 function showApp(){
@@ -160,31 +226,22 @@ function showApp(){
 }
 
 /* GOOGLE SIGN-IN */
-
 async function handleGoogleCredential(response){
- const error=$("authError");
- error.textContent="Signing in with Google...";
+ $("authError").textContent="Signing in with Google...";
  try{
-  const result=await api({
-   action:"google",
-   credential:response.credential
-  });
-
+  const result=await api({action:"google",credential:response.credential});
   token=result.token;
   user=result.user;
-
   localStorage.setItem(TOKEN_KEY,token);
   localStorage.setItem(USER_KEY,JSON.stringify(user));
-
-  error.textContent="";
+  $("authError").textContent="";
   showApp();
  }catch(err){
-  error.textContent=err.message||"Google sign-in failed.";
+  $("authError").textContent=err.message||"Google sign-in failed.";
  }
 }
 
 let googleAttempts=0;
-
 function initializeGoogleButton(){
  if(window.google?.accounts?.id){
   try{
@@ -192,41 +249,24 @@ function initializeGoogleButton(){
     client_id:GOOGLE_CLIENT_ID,
     callback:handleGoogleCredential
    });
-
    $("googleButton").innerHTML="";
-
-   google.accounts.id.renderButton(
-    $("googleButton"),
-    {
-     type:"standard",
-     theme:"outline",
-     size:"large",
-     text:"continue_with",
-     shape:"rectangular",
-     width:300
-    }
-   );
-
+   google.accounts.id.renderButton($("googleButton"),{
+    type:"standard",theme:"outline",size:"large",
+    text:"continue_with",shape:"rectangular",width:300
+   });
    $("googleStatus").textContent="";
   }catch(error){
-   $("googleStatus").textContent="Google sign-in could not initialize. Use email login for now.";
+   $("googleStatus").textContent="Google sign-in could not initialize.";
   }
   return;
  }
-
  googleAttempts++;
-
- if(googleAttempts<30){
-  setTimeout(initializeGoogleButton,300);
- }else{
-  $("googleStatus").textContent="Google sign-in couldn't load. Refresh or use email login.";
- }
+ if(googleAttempts<30)setTimeout(initializeGoogleButton,300);
+ else $("googleStatus").textContent="Google sign-in couldn't load. Refresh or use email login.";
 }
-
 window.addEventListener("load",initializeGoogleButton);
 
-/* EMAIL LOGIN AND REGISTRATION */
-
+/* SWITCH LOGIN / REGISTER */
 $("switchMode").onclick=()=>{
  mode=mode==="login"?"register":"login";
  $("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";
@@ -236,32 +276,185 @@ $("switchMode").onclick=()=>{
  $("switchMode").textContent=mode==="login"?"Create account":"Log in";
  $("password").setAttribute("autocomplete",mode==="login"?"current-password":"new-password");
  $("authError").textContent="";
+ $("forgotLink").classList.toggle("hidden",mode!=="login");
 };
 
+/* EMAIL LOGIN / REGISTRATION */
 $("authForm").onsubmit=async e=>{
  e.preventDefault();
+ const email=$("email").value.trim().toLowerCase();
+ const password=$("password").value;
  const button=$("authSubmit");
  button.disabled=true;
- $("authError").textContent="Please wait...";
+ $("authError").textContent=mode==="register"?"Sending verification code...":"Checking login...";
  try{
-  const result=await api({
-   action:mode,
-   email:$("email").value.trim(),
-   password:$("password").value
-  });
-  token=result.token;
-  user=result.user;
-  localStorage.setItem(TOKEN_KEY,token);
-  localStorage.setItem(USER_KEY,JSON.stringify(user));
-  $("password").value="";
-  showApp();
+  const result=await api({action:mode,email,password});
+  if(mode==="register"&&result.verificationRequired){
+   pendingEmail=email;
+   pendingPassword=password;
+   pendingFlow="register";
+   openVerification(email,"A verification code has been sent.");
+   return;
+  }
+  if(result.token){
+   saveLogin(result);
+   $("password").value="";
+   showApp();
+  }
  }catch(error){
-  $("authError").textContent=error.message;
+  if(error.verificationRequired||error.code==="EMAIL_NOT_VERIFIED"){
+   pendingEmail=email;
+   pendingPassword=password;
+   pendingFlow="existing";
+   openVerification(email,error.message);
+  }else{
+   $("authError").textContent=error.message;
+  }
  }finally{
   button.disabled=false;
  }
 };
 
+function saveLogin(result){
+ token=result.token;
+ user=result.user;
+ localStorage.setItem(TOKEN_KEY,token);
+ localStorage.setItem(USER_KEY,JSON.stringify(user));
+}
+
+/* EMAIL VERIFICATION */
+function openVerification(email,message){
+ pendingEmail=email;
+ $("verifyEmailLabel").textContent=email;
+ $("verifyError").textContent=message||"";
+ $("verifyOtp").value="";
+ showAuthPanel("verifyPanel");
+}
+
+$("verifyForm").onsubmit=async e=>{
+ e.preventDefault();
+ const otp=$("verifyOtp").value.trim();
+ const button=$("verifySubmit");
+ button.disabled=true;
+ $("verifyError").textContent="Verifying...";
+ try{
+  const result=await api({
+   action:"verify_email",
+   email:pendingEmail,
+   otp
+  });
+  saveLogin(result);
+  pendingPassword="";
+  showApp();
+ }catch(error){
+  $("verifyError").textContent=error.message;
+ }finally{
+  button.disabled=false;
+ }
+};
+
+$("resendCode").onclick=async()=>{
+ $("verifyError").textContent="Sending another code...";
+ try{
+  let result;
+  if(pendingFlow==="existing"){
+   result=await api({
+    action:"resend_verification",
+    email:pendingEmail,
+    password:pendingPassword
+   });
+  }else{
+   result=await api({
+    action:"register",
+    email:pendingEmail,
+    password:pendingPassword
+   });
+  }
+  $("verifyError").textContent=result.message||"A new code has been sent.";
+ }catch(error){
+  $("verifyError").textContent=error.message;
+ }
+};
+
+$("backToLogin").onclick=()=>{
+ pendingPassword="";
+ showAuthPanel("mainAuth");
+};
+
+/* FORGOT PASSWORD */
+$("forgotLink").onclick=()=>{
+ resetEmail=$("email").value.trim().toLowerCase();
+ $("forgotEmail").value=resetEmail;
+ $("forgotError").textContent="";
+ $("forgotSuccess").textContent="";
+ showAuthPanel("forgotPanel");
+};
+
+$("forgotForm").onsubmit=async e=>{
+ e.preventDefault();
+ resetEmail=$("forgotEmail").value.trim().toLowerCase();
+ $("forgotSubmit").disabled=true;
+ $("forgotError").textContent="Requesting reset code...";
+ $("forgotSuccess").textContent="";
+ try{
+  const result=await api({
+   action:"forgot_password",
+   email:resetEmail
+  });
+  $("forgotError").textContent="";
+  $("forgotSuccess").textContent=result.message;
+  showAuthPanel("resetPanel");
+ }catch(error){
+  $("forgotError").textContent=error.message;
+ }finally{
+  $("forgotSubmit").disabled=false;
+ }
+};
+
+$("resetForm").onsubmit=async e=>{
+ e.preventDefault();
+ const otp=$("resetOtp").value.trim();
+ const password=$("newPassword").value;
+ const confirm=$("confirmPassword").value;
+ if(password!==confirm){
+  $("resetError").textContent="Passwords do not match.";
+  return;
+ }
+ $("resetSubmit").disabled=true;
+ $("resetError").textContent="Resetting password...";
+ try{
+  const result=await api({
+   action:"reset_password",
+   email:resetEmail,
+   otp,
+   password
+  });
+  $("resetError").textContent="";
+  alert(result.message||"Password reset successful.");
+  $("email").value=resetEmail;
+  $("password").value="";
+  $("newPassword").value="";
+  $("confirmPassword").value="";
+  $("resetOtp").value="";
+  mode="login";
+  $("authTitle").textContent="Welcome back";
+  $("authSubtitle").textContent="Log in to continue to GenScale AI";
+  $("authSubmit").textContent="Log in";
+  $("switchText").textContent="New to GenScale AI?";
+  $("switchMode").textContent="Create account";
+  $("forgotLink").classList.remove("hidden");
+  showAuthPanel("mainAuth");
+ }catch(error){
+  $("resetError").textContent=error.message;
+ }finally{
+  $("resetSubmit").disabled=false;
+ }
+};
+
+$("backFromForgot").onclick=()=>showAuthPanel("mainAuth");
+$("backFromReset").onclick=()=>showAuthPanel("mainAuth");
+
+/* LOGOUT */
 async function logout(){
  if(!confirm("Log out of GenScale AI?"))return;
  try{await api({action:"logout"},true)}catch{}
@@ -272,16 +465,11 @@ async function logout(){
 }
 
 /* CHAT HISTORY */
-
-function chatKey(){
- return "gs_chats_"+user.id;
-}
-
+function chatKey(){return "gs_chats_"+user.id}
 function saveChats(){
  localStorage.setItem(chatKey(),JSON.stringify(chats));
  renderChatList();
 }
-
 function loadChats(){
  try{chats=JSON.parse(localStorage.getItem(chatKey())||"[]")}catch{chats=[]}
  if(!Array.isArray(chats))chats=[];
@@ -290,27 +478,26 @@ function loadChats(){
  renderChatList();
  renderMessages();
 }
-
 function currentChat(){return chats.find(c=>c.id===currentId)}
-
 function newChat(){
  if(!user)return;
  currentId=crypto.randomUUID();
  chats.unshift({id:currentId,title:"New chat",messages:[]});
  saveChats();renderMessages();closeSidebar();promptEl.focus();
 }
-
 function renderChatList(){
  $("chatList").innerHTML="";
  chats.forEach(chat=>{
   const item=document.createElement("div");
   item.className="chat-item"+(chat.id===currentId?" active":"");
   item.textContent=chat.title;
-  item.onclick=()=>{currentId=chat.id;renderChatList();renderMessages();closeSidebar()};
+  item.onclick=()=>{
+   currentId=chat.id;
+   renderChatList();renderMessages();closeSidebar();
+  };
   $("chatList").appendChild(item);
  });
 }
-
 function renderMessages(){
  messagesEl.innerHTML="";
  const chat=currentChat();
@@ -324,13 +511,15 @@ function renderMessages(){
  chat.messages.forEach(m=>addMessageUI(m.role,m.content));
  messagesEl.scrollTop=messagesEl.scrollHeight;
 }
-
 function addMessageUI(role,content){
  const wrap=document.createElement("div");wrap.className="message";
- const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"YOU":"GS";
+ const avatar=document.createElement("div");avatar.className="avatar";
+ avatar.textContent=role==="user"?"YOU":"GS";
  const body=document.createElement("div");body.className="message-body";
- const label=document.createElement("div");label.className="message-role";label.textContent=role==="user"?"You":"GenScale AI";
- const text=document.createElement("div");text.className="message-content";text.textContent=content;
+ const label=document.createElement("div");label.className="message-role";
+ label.textContent=role==="user"?"You":"GenScale AI";
+ const text=document.createElement("div");text.className="message-content";
+ text.textContent=content;
  body.append(label,text);
  if(role==="assistant"){
   const tools=document.createElement("div");tools.className="message-tools";
@@ -340,7 +529,6 @@ function addMessageUI(role,content){
  }
  wrap.append(avatar,body);messagesEl.appendChild(wrap);return text;
 }
-
 function renderFormatted(element,content){
  const escaped=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
  element.innerHTML=escaped
@@ -351,7 +539,6 @@ function renderFormatted(element,content){
 }
 
 /* CHAT REQUESTS */
-
 async function sendMessage(){
  const text=promptEl.value.trim();
  if(!text||busy)return;
@@ -370,8 +557,11 @@ async function sendMessage(){
    body:JSON.stringify({action:"chat",messages:chat.messages,stream:true})
   });
   if(response.status===401){
-   localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
-   token=null;user=null;alert("Your session expired. Please log in again.");showAuth();return;
+   localStorage.removeItem(TOKEN_KEY);
+   localStorage.removeItem(USER_KEY);
+   token=null;user=null;
+   alert("Your session expired. Please log in again.");
+   showAuth();return;
   }
   if(!response.ok){
    let detail="HTTP "+response.status;
@@ -383,7 +573,8 @@ async function sendMessage(){
   let buffer="",answer="";
   typing.className="message-content";typing.textContent="";
   while(true){
-   const {value,done}=await reader.read();if(done)break;
+   const {value,done}=await reader.read();
+   if(done)break;
    buffer+=decoder.decode(value,{stream:true});
    const lines=buffer.split("\n");buffer=lines.pop()||"";
    for(const line of lines){
@@ -409,22 +600,19 @@ async function sendMessage(){
   busy=false;sendBtn.disabled=false;promptEl.focus();
  }
 }
-
 function suggest(index){
  const prompts=[
- "Explain artificial intelligence in simple words.",
- "Help me write a professional email.",
- "Give me a beginner-friendly coding tutorial.",
- "Give me some creative project ideas."
+  "Explain artificial intelligence in simple words.",
+  "Help me write a professional email.",
+  "Give me a beginner-friendly coding tutorial.",
+  "Give me some creative project ideas."
  ];
  promptEl.value=prompts[index];sendMessage();
 }
-
 function toggleTheme(){
  document.body.classList.toggle("dark");
  localStorage.setItem("gs_theme",document.body.classList.contains("dark")?"dark":"light");
 }
-
 function toggleSidebar(){$("sidebar").classList.toggle("open")}
 function closeSidebar(){$("sidebar").classList.remove("open")}
 
@@ -447,7 +635,6 @@ async function start(){
   token=null;user=null;showAuth();
  }
 }
-
 start();
 </script>
 </body>
