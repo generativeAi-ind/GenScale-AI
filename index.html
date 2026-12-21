@@ -6,354 +6,165 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GenScale AI</title>
 
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
 <style>
-:root{
- --bg:#fff;--side:#f5f5f5;--card:#eee;
- --text:#202123;--muted:#777;--border:#e5e5e5;
- --accent:#6554e8
-}
-.dark{
- --bg:#171717;--side:#202020;--card:#303030;
- --text:#f5f5f5;--muted:#aaa;--border:#383838;
- --accent:#9587ff
-}
+:root{--bg:#fff;--side:#f5f5f5;--card:#eee;--text:#202123;--muted:#777;--border:#e5e5e5;--accent:#6554e8}
+.dark{--bg:#171717;--side:#202020;--card:#303030;--text:#f5f5f5;--muted:#aaa;--border:#383838;--accent:#9587ff}
 *{box-sizing:border-box}
-body{
- margin:0;background:var(--bg);color:var(--text);
- font-family:Arial,sans-serif
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
 button,input,textarea{font:inherit}
 button{cursor:pointer}
-
-.auth{
- min-height:100dvh;display:grid;place-items:center;padding:20px
-}
-.auth-card{
- width:100%;max-width:390px;border:1px solid var(--border);
- border-radius:18px;padding:28px;background:var(--bg)
-}
+.auth{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:390px;border:1px solid var(--border);border-radius:18px;padding:28px;background:var(--bg)}
 .brand{text-align:center;font-size:27px;font-weight:800;margin-bottom:12px}
-.brand span,.side-brand span{color:var(--accent)}
+.brand span{color:var(--accent)}
 .auth-card h2{text-align:center}
 .muted{text-align:center;color:var(--muted);font-size:14px}
-.field{
- width:100%;padding:13px;margin:8px 0;
- border:1px solid var(--border);border-radius:9px;
- background:var(--bg);color:var(--text)
-}
-.primary{
- width:100%;padding:13px;border:0;border-radius:9px;
- background:var(--accent);color:white;font-weight:bold;margin-top:12px
-}
-.primary:disabled{opacity:.6}
+.field{width:100%;padding:13px;margin:8px 0;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text)}
+.primary{width:100%;padding:13px;border:0;border-radius:9px;background:var(--accent);color:white;font-weight:bold;margin-top:12px}
 .switch{border:0;background:none;color:var(--accent);padding:10px}
 .error{color:#e05252;font-size:13px;min-height:20px}
-.google-area{
- display:flex;justify-content:center;
- margin:17px 0;min-height:44px
-}
-.google-divider{
- display:flex;align-items:center;gap:12px;
- color:var(--muted);font-size:12px;margin:17px 0
-}
-.google-divider:before,.google-divider:after{
- content:"";height:1px;background:var(--border);flex:1
-}
+.google-divider{text-align:center;margin:18px 0;color:var(--muted);font-size:13px}
+#googleButton{display:flex;justify-content:center;min-height:42px;margin:12px 0}
 .app{display:flex;height:100dvh;overflow:hidden}
-.sidebar{
- width:255px;background:var(--side);padding:16px;
- display:flex;flex-direction:column;gap:13px;flex-shrink:0
-}
+.sidebar{width:255px;background:var(--side);padding:16px;display:flex;flex-direction:column;gap:13px;flex-shrink:0}
 .side-brand{font-size:22px;font-weight:800;padding:8px}
-.side-button,.new-chat{
- padding:12px;border:1px solid var(--border);
- border-radius:9px;background:var(--bg);
- color:var(--text);text-align:left
-}
+.side-brand span{color:var(--accent)}
+.side-button,.new-chat{padding:12px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);text-align:left}
 .chat-list{flex:1;overflow:auto}
-.chat-item{
- padding:11px;border-radius:8px;font-size:13px;
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
- cursor:pointer
-}
+.chat-item{padding:11px;border-radius:8px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .chat-item.active,.chat-item:hover{background:var(--card)}
-.main{
- flex:1;min-width:0;display:flex;flex-direction:column;position:relative
-}
-.topbar{
- height:56px;border-bottom:1px solid var(--border);
- display:flex;align-items:center;justify-content:space-between;padding:0 17px
-}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+.topbar{height:56px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 17px}
 .icon{border:0;background:none;color:var(--text);padding:9px}
 .messages{flex:1;overflow:auto;padding:25px 15px 145px}
 .welcome{max-width:700px;margin:12vh auto 0;text-align:center}
 .welcome h1{font-size:32px}
 .welcome p{color:var(--muted)}
-.suggestions{
- display:grid;grid-template-columns:1fr 1fr;
- gap:10px;margin-top:25px
-}
-.suggestion{
- padding:15px;text-align:left;border:1px solid var(--border);
- border-radius:10px;background:var(--bg);color:var(--text)
-}
-.message{
- max-width:780px;margin:0 auto 24px;
- display:flex;gap:13px;line-height:1.7
-}
-.avatar{
- width:32px;height:32px;border-radius:50%;
- background:var(--accent);color:white;
- display:grid;place-items:center;flex-shrink:0;
- font-size:11px;font-weight:bold
-}
+.suggestions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:25px}
+.suggestion{padding:15px;text-align:left;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)}
+.message{max-width:780px;margin:0 auto 24px;display:flex;gap:13px;line-height:1.7}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);color:white;display:grid;place-items:center;flex-shrink:0;font-size:11px;font-weight:bold}
 .message-body{flex:1;min-width:0;overflow-wrap:anywhere}
 .message-role{font-size:12px;color:var(--muted)}
-.message-content pre{
- background:var(--side);padding:14px;
- border-radius:9px;overflow:auto;white-space:pre-wrap
-}
+.message-content pre{background:var(--side);padding:14px;border-radius:9px;overflow:auto;white-space:pre-wrap}
 .message-content code{background:var(--card);padding:2px 5px;border-radius:4px}
 .message-tools button{border:0;background:none;color:var(--muted);padding:5px}
-.composer-area{
- position:absolute;bottom:0;left:0;right:0;padding:17px;
- background:linear-gradient(transparent,var(--bg) 25%)
-}
-.composer{
- max-width:780px;margin:auto;border:1px solid var(--border);
- border-radius:15px;padding:10px;background:var(--bg)
-}
-#prompt{
- width:100%;min-height:48px;max-height:150px;resize:vertical;
- border:0;outline:0;background:transparent;color:var(--text);padding:9px
-}
+.composer-area{position:absolute;bottom:0;left:0;right:0;padding:17px;background:linear-gradient(transparent,var(--bg) 25%)}
+.composer{max-width:780px;margin:auto;border:1px solid var(--border);border-radius:15px;padding:10px;background:var(--bg)}
+#prompt{width:100%;min-height:48px;max-height:150px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:9px}
 .composer-bottom{display:flex;justify-content:space-between;align-items:center}
-.send{
- background:var(--accent);color:white;border:0;
- border-radius:9px;padding:10px 17px
-}
+.send{background:var(--accent);color:white;border:0;border-radius:9px;padding:10px 17px}
 .send:disabled{opacity:.5}
 .disclaimer{text-align:center;color:var(--muted);font-size:11px;margin-top:8px}
 .hidden{display:none!important}
-
 @media(max-width:700px){
- .sidebar{
-  position:absolute;z-index:5;top:0;bottom:0;left:-270px;
-  transition:.2s;box-shadow:3px 0 20px #0002
- }
- .sidebar.open{left:0}
- .suggestions{grid-template-columns:1fr}
- .welcome{margin-top:8vh}
+.sidebar{position:absolute;z-index:5;top:0;bottom:0;left:-270px;transition:.2s;box-shadow:3px 0 20px #0002}
+.sidebar.open{left:0}
+.suggestions{grid-template-columns:1fr}
+.welcome{margin-top:8vh}
 }
 </style>
 </head>
 
 <body>
 
-<!-- LOGIN / SIGNUP -->
 <section class="auth" id="auth">
- <div class="auth-card">
+<div class="auth-card">
+<div class="brand">GenScale <span>AI</span></div>
+<h2 id="authTitle">Welcome back</h2>
+<p class="muted" id="authSubtitle">Log in to continue to GenScale AI</p>
 
-  <div class="brand">GenScale <span>AI</span></div>
+<form id="authForm">
+<input class="field" id="email" type="email" placeholder="Email address" required autocomplete="email">
+<input class="field" id="password" type="password" placeholder="Password (minimum 8 characters)" required minlength="8" maxlength="128" autocomplete="current-password">
+<div class="error" id="authError"></div>
+<button class="primary" id="authSubmit">Log in</button>
+</form>
 
-  <h2 id="authTitle">Welcome back</h2>
+<div class="google-divider">OR CONTINUE WITH</div>
+<div id="googleButton"></div>
+<p class="muted" id="googleStatus"></p>
 
-  <p class="muted" id="authSubtitle">
-   Log in to continue to GenScale AI
-  </p>
-
-  <form id="authForm">
-
-   <input class="field" id="email"
-    type="email" placeholder="Email address"
-    required autocomplete="email">
-
-   <input class="field" id="password"
-    type="password"
-    placeholder="Password (minimum 8 characters)"
-    required minlength="8" maxlength="128"
-    autocomplete="current-password">
-
-   <div class="error" id="authError"></div>
-
-   <button class="primary" id="authSubmit" type="submit">
-    Log in
-   </button>
-
-  </form>
-
-  <div class="google-divider">OR CONTINUE WITH</div>
-
-  <div class="google-area">
-   <div id="googleButton"></div>
-  </div>
-
-  <p class="muted">
-   <span id="switchText">New to GenScale AI?</span>
-   <button class="switch" id="switchMode">
-    Create account
-   </button>
-  </p>
-
- </div>
+<p class="muted">
+<span id="switchText">New to GenScale AI?</span>
+<button class="switch" id="switchMode">Create account</button>
+</p>
+</div>
 </section>
 
-<!-- MAIN APP -->
 <div class="app hidden" id="app">
+<aside class="sidebar" id="sidebar">
+<div class="side-brand">GenScale <span>AI</span></div>
+<button class="new-chat" onclick="newChat()">＋ New chat</button>
+<div class="muted" style="text-align:left">RECENT CHATS</div>
+<div class="chat-list" id="chatList"></div>
+<button class="side-button" onclick="toggleTheme()">◐ Appearance</button>
+<button class="side-button" onclick="logout()">↪ Log out</button>
+</aside>
 
- <aside class="sidebar" id="sidebar">
-
-  <div class="side-brand">GenScale <span>AI</span></div>
-
-  <button class="new-chat" onclick="newChat()">
-   ＋ New chat
-  </button>
-
-  <div class="muted" style="text-align:left">
-   RECENT CHATS
-  </div>
-
-  <div class="chat-list" id="chatList"></div>
-
-  <button class="side-button" onclick="toggleTheme()">
-   ◐ Appearance
-  </button>
-
-  <button class="side-button" onclick="logout()">
-   ↪ Log out
-  </button>
-
- </aside>
-
- <main class="main">
-
-  <header class="topbar">
-   <div>
-    <button class="icon" onclick="toggleSidebar()">☰</button>
-    <b>GenScale AI</b>
-   </div>
-
-   <button class="icon" onclick="newChat()">＋</button>
-  </header>
-
-  <section class="messages" id="messages"></section>
-
-  <div class="composer-area">
-   <div class="composer">
-
-    <textarea id="prompt" rows="2"
-     placeholder="Message GenScale AI..."></textarea>
-
-    <div class="composer-bottom">
-     <span class="muted">GenScale AI Assistant</span>
-     <button class="send" id="sendBtn" onclick="sendMessage()">
-      ↑ Send
-     </button>
-    </div>
-
-   </div>
-
-   <div class="disclaimer">
-    AI can make mistakes. Check important information.
-   </div>
-  </div>
-
- </main>
+<main class="main">
+<header class="topbar">
+<div><button class="icon" onclick="toggleSidebar()">☰</button> <b>GenScale AI</b></div>
+<button class="icon" onclick="newChat()">＋</button>
+</header>
+<section class="messages" id="messages"></section>
+<div class="composer-area">
+<div class="composer">
+<textarea id="prompt" rows="2" placeholder="Message GenScale AI..."></textarea>
+<div class="composer-bottom">
+<span class="muted">GenScale AI Assistant</span>
+<button class="send" id="sendBtn" onclick="sendMessage()">↑ Send</button>
+</div>
+</div>
+<div class="disclaimer">AI can make mistakes. Check important information.</div>
+</div>
+</main>
 </div>
 
 <script>
 const API="https://genscale-backend-v2.srikarpandu500.workers.dev/";
-
-const GOOGLE_CLIENT_ID =
-"254814646924-0g4n6damii0323pk145l7lgjqfjg4no4.apps.googleusercontent.com";
-
+const GOOGLE_CLIENT_ID="254814646924-0g4n6damii0323pk145l7lgjqfjg4no4.apps.googleusercontent.com";
 const TOKEN_KEY="gs_auth_token";
 const USER_KEY="gs_auth_user";
 
 let token=localStorage.getItem(TOKEN_KEY);
 let user=null;
+try{user=JSON.parse(localStorage.getItem(USER_KEY)||"null")}catch{}
 
-try{
- user=JSON.parse(localStorage.getItem(USER_KEY)||"null");
-}catch{}
-
-let mode="login";
-let chats=[];
-let currentId=null;
-let busy=false;
-let googleInitialized=false;
-
+let mode="login",chats=[],currentId=null,busy=false;
 const $=id=>document.getElementById(id);
-
-const messagesEl=$("messages");
-const promptEl=$("prompt");
-const sendBtn=$("sendBtn");
+const messagesEl=$("messages"),promptEl=$("prompt"),sendBtn=$("sendBtn");
 
 async function api(data,authenticated=false){
-
  const headers={"Content-Type":"application/json"};
-
- if(authenticated&&token){
-  headers.Authorization="Bearer "+token;
- }
-
+ if(authenticated&&token)headers.Authorization="Bearer "+token;
  const response=await fetch(API,{
-  method:"POST",
-  headers,
-  body:JSON.stringify(data)
+  method:"POST",headers,body:JSON.stringify(data)
  });
-
  const result=await response.json();
-
- if(!response.ok){
-  throw new Error(result.error||"Request failed");
- }
-
+ if(!response.ok)throw new Error(result.error||"Request failed");
  return result;
 }
 
-// GOOGLE SIGN-IN
-function initGoogleButton(){
-
- if(googleInitialized)return;
-
- if(!window.google?.accounts?.id){
-  $("authError").textContent=
-   "Google Sign-In is still loading. Please wait and refresh.";
-  return;
- }
-
- google.accounts.id.initialize({
-  client_id:GOOGLE_CLIENT_ID,
-  callback:handleGoogleCredential
- });
-
- google.accounts.id.renderButton(
-  $("googleButton"),
-  {
-   theme:"outline",
-   size:"large",
-   shape:"rectangular",
-   text:"continue_with",
-   width:300,
-   logo_alignment:"left"
-  }
- );
-
- googleInitialized=true;
+function showAuth(){
+ $("auth").classList.remove("hidden");
+ $("app").classList.add("hidden");
 }
 
+function showApp(){
+ $("auth").classList.add("hidden");
+ $("app").classList.remove("hidden");
+ loadChats();
+}
+
+/* GOOGLE SIGN-IN */
+
 async function handleGoogleCredential(response){
-
- if(!response?.credential){
-  $("authError").textContent="Google did not return a credential.";
-  return;
- }
-
- $("authError").textContent="Signing in with Google...";
-
+ const error=$("authError");
+ error.textContent="Signing in with Google...";
  try{
-
   const result=await api({
    action:"google",
    credential:response.credential
@@ -365,549 +176,279 @@ async function handleGoogleCredential(response){
   localStorage.setItem(TOKEN_KEY,token);
   localStorage.setItem(USER_KEY,JSON.stringify(user));
 
-  $("authError").textContent="";
-
+  error.textContent="";
   showApp();
-
- }catch(error){
-
-  $("authError").textContent=
-   "Google Sign-In failed: "+error.message;
-
+ }catch(err){
+  error.textContent=err.message||"Google sign-in failed.";
  }
 }
 
-// AUTH DISPLAY
-function showAuth(){
+let googleAttempts=0;
 
- $("auth").classList.remove("hidden");
- $("app").classList.add("hidden");
+function initializeGoogleButton(){
+ if(window.google?.accounts?.id){
+  try{
+   google.accounts.id.initialize({
+    client_id:GOOGLE_CLIENT_ID,
+    callback:handleGoogleCredential
+   });
+
+   $("googleButton").innerHTML="";
+
+   google.accounts.id.renderButton(
+    $("googleButton"),
+    {
+     type:"standard",
+     theme:"outline",
+     size:"large",
+     text:"continue_with",
+     shape:"rectangular",
+     width:300
+    }
+   );
+
+   $("googleStatus").textContent="";
+  }catch(error){
+   $("googleStatus").textContent="Google sign-in could not initialize. Use email login for now.";
+  }
+  return;
+ }
+
+ googleAttempts++;
+
+ if(googleAttempts<30){
+  setTimeout(initializeGoogleButton,300);
+ }else{
+  $("googleStatus").textContent="Google sign-in couldn't load. Refresh or use email login.";
+ }
 }
 
-function showApp(){
+window.addEventListener("load",initializeGoogleButton);
 
- $("auth").classList.add("hidden");
- $("app").classList.remove("hidden");
+/* EMAIL LOGIN AND REGISTRATION */
 
- loadChats();
-}
-
-// LOGIN / SIGNUP SWITCH
 $("switchMode").onclick=()=>{
-
  mode=mode==="login"?"register":"login";
-
- $("authTitle").textContent=
-  mode==="login"?"Welcome back":"Create your account";
-
- $("authSubtitle").textContent=
-  mode==="login"
-   ?"Log in to continue to GenScale AI"
-   :"Join GenScale AI today";
-
- $("authSubmit").textContent=
-  mode==="login"?"Log in":"Create account";
-
- $("switchText").textContent=
-  mode==="login"
-   ?"New to GenScale AI?"
-   :"Already have an account?";
-
- $("switchMode").textContent=
-  mode==="login"?"Create account":"Log in";
-
- $("password").setAttribute(
-  "autocomplete",
-  mode==="login"?"current-password":"new-password"
- );
-
+ $("authTitle").textContent=mode==="login"?"Welcome back":"Create your account";
+ $("authSubtitle").textContent=mode==="login"?"Log in to continue to GenScale AI":"Join GenScale AI today";
+ $("authSubmit").textContent=mode==="login"?"Log in":"Create account";
+ $("switchText").textContent=mode==="login"?"New to GenScale AI?":"Already have an account?";
+ $("switchMode").textContent=mode==="login"?"Create account":"Log in";
+ $("password").setAttribute("autocomplete",mode==="login"?"current-password":"new-password");
  $("authError").textContent="";
 };
 
-// EMAIL LOGIN / REGISTRATION
 $("authForm").onsubmit=async e=>{
-
  e.preventDefault();
-
  const button=$("authSubmit");
-
  button.disabled=true;
  $("authError").textContent="Please wait...";
-
  try{
-
   const result=await api({
    action:mode,
    email:$("email").value.trim(),
    password:$("password").value
   });
-
   token=result.token;
   user=result.user;
-
   localStorage.setItem(TOKEN_KEY,token);
   localStorage.setItem(USER_KEY,JSON.stringify(user));
-
   $("password").value="";
-  $("authError").textContent="";
-
   showApp();
-
  }catch(error){
-
   $("authError").textContent=error.message;
-
  }finally{
-
   button.disabled=false;
-
  }
 };
 
-// LOGOUT
 async function logout(){
-
  if(!confirm("Log out of GenScale AI?"))return;
-
- try{
-  await api({action:"logout"},true);
- }catch{}
-
+ try{await api({action:"logout"},true)}catch{}
  localStorage.removeItem(TOKEN_KEY);
  localStorage.removeItem(USER_KEY);
-
- token=null;
- user=null;
- chats=[];
- currentId=null;
-
+ token=null;user=null;chats=[];currentId=null;
  showAuth();
 }
 
-// CHAT STORAGE
+/* CHAT HISTORY */
+
 function chatKey(){
  return "gs_chats_"+user.id;
 }
 
 function saveChats(){
-
  localStorage.setItem(chatKey(),JSON.stringify(chats));
  renderChatList();
-
 }
 
 function loadChats(){
-
- try{
-  chats=JSON.parse(localStorage.getItem(chatKey())||"[]");
- }catch{
-  chats=[];
- }
-
+ try{chats=JSON.parse(localStorage.getItem(chatKey())||"[]")}catch{chats=[]}
  if(!Array.isArray(chats))chats=[];
-
- if(chats.length){
-  currentId=chats[0].id;
- }else{
-  newChat();
-  return;
- }
-
+ if(chats.length)currentId=chats[0].id;
+ else newChat();
  renderChatList();
  renderMessages();
 }
 
-function currentChat(){
- return chats.find(c=>c.id===currentId);
-}
+function currentChat(){return chats.find(c=>c.id===currentId)}
 
 function newChat(){
-
+ if(!user)return;
  currentId=crypto.randomUUID();
-
- chats.unshift({
-  id:currentId,
-  title:"New chat",
-  messages:[]
- });
-
- saveChats();
- renderMessages();
- closeSidebar();
- promptEl.focus();
-
+ chats.unshift({id:currentId,title:"New chat",messages:[]});
+ saveChats();renderMessages();closeSidebar();promptEl.focus();
 }
 
 function renderChatList(){
-
  $("chatList").innerHTML="";
-
  chats.forEach(chat=>{
-
   const item=document.createElement("div");
-
-  item.className=
-   "chat-item"+(chat.id===currentId?" active":"");
-
+  item.className="chat-item"+(chat.id===currentId?" active":"");
   item.textContent=chat.title;
-
-  item.onclick=()=>{
-
-   currentId=chat.id;
-   renderChatList();
-   renderMessages();
-   closeSidebar();
-
-  };
-
+  item.onclick=()=>{currentId=chat.id;renderChatList();renderMessages();closeSidebar()};
   $("chatList").appendChild(item);
-
  });
 }
 
-// MESSAGE DISPLAY
 function renderMessages(){
-
  messagesEl.innerHTML="";
-
  const chat=currentChat();
-
  if(!chat||!chat.messages.length){
-
   const welcome=document.createElement("div");
-
   welcome.className="welcome";
-
-  welcome.innerHTML=
-   '<div class="avatar" style="margin:auto;width:55px;height:55px">GS</div>'+
-   '<h1>What can I help with?</h1>'+
-   '<p>Your AI assistant, powered by GenScale AI.</p>'+
-   '<div class="suggestions">'+
-   '<button class="suggestion" onclick="suggest(0)">💡 Explain something</button>'+
-   '<button class="suggestion" onclick="suggest(1)">✍️ Write something</button>'+
-   '<button class="suggestion" onclick="suggest(2)">💻 Learn programming</button>'+
-   '<button class="suggestion" onclick="suggest(3)">🚀 Brainstorm ideas</button>'+
-   '</div>';
-
+  welcome.innerHTML='<div class="avatar" style="margin:auto;width:55px;height:55px">GS</div><h1>What can I help with?</h1><p>Your AI assistant, powered by GenScale AI.</p><div class="suggestions"><button class="suggestion" onclick="suggest(0)">💡 Explain something</button><button class="suggestion" onclick="suggest(1)">✍️ Write something</button><button class="suggestion" onclick="suggest(2)">💻 Learn programming</button><button class="suggestion" onclick="suggest(3)">🚀 Brainstorm ideas</button></div>';
   messagesEl.appendChild(welcome);
   return;
-
  }
-
- chat.messages.forEach(m=>{
-  addMessageUI(m.role,m.content);
- });
-
+ chat.messages.forEach(m=>addMessageUI(m.role,m.content));
  messagesEl.scrollTop=messagesEl.scrollHeight;
-
 }
 
 function addMessageUI(role,content){
-
- const wrap=document.createElement("div");
- wrap.className="message";
-
- const avatar=document.createElement("div");
- avatar.className="avatar";
- avatar.textContent=role==="user"?"YOU":"GS";
-
- const body=document.createElement("div");
- body.className="message-body";
-
- const label=document.createElement("div");
- label.className="message-role";
- label.textContent=role==="user"?"You":"GenScale AI";
-
- const text=document.createElement("div");
- text.className="message-content";
- text.textContent=content;
-
+ const wrap=document.createElement("div");wrap.className="message";
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent=role==="user"?"YOU":"GS";
+ const body=document.createElement("div");body.className="message-body";
+ const label=document.createElement("div");label.className="message-role";label.textContent=role==="user"?"You":"GenScale AI";
+ const text=document.createElement("div");text.className="message-content";text.textContent=content;
  body.append(label,text);
-
  if(role==="assistant"){
-
-  const tools=document.createElement("div");
-  tools.className="message-tools";
-
-  const copy=document.createElement("button");
-  copy.textContent="Copy";
-
+  const tools=document.createElement("div");tools.className="message-tools";
+  const copy=document.createElement("button");copy.textContent="Copy";
   copy.onclick=()=>navigator.clipboard.writeText(content);
-
-  tools.appendChild(copy);
-  body.appendChild(tools);
-
+  tools.appendChild(copy);body.appendChild(tools);
  }
-
- wrap.append(avatar,body);
- messagesEl.appendChild(wrap);
-
- return text;
-
+ wrap.append(avatar,body);messagesEl.appendChild(wrap);return text;
 }
 
 function renderFormatted(element,content){
-
- const escaped=content
-  .replace(/&/g,"&amp;")
-  .replace(/</g,"&lt;")
-  .replace(/>/g,"&gt;");
-
+ const escaped=content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
  element.innerHTML=escaped
-  .replace(/```([\w-]*)\n?([\s\S]*?)```/g,
-   (m,l,c)=>"<pre><code>"+c.trim()+"</code></pre>")
-  .replace(/`([^`]+)`/g,"<code>$1</code>")
-  .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
-  .replace(/\n/g,"<br>");
-
+ .replace(/```([\w-]*)\n?([\s\S]*?)```/g,(m,l,c)=>"<pre><code>"+c.trim()+"</code></pre>")
+ .replace(/`([^`]+)`/g,"<code>$1</code>")
+ .replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>")
+ .replace(/\n/g,"<br>");
 }
 
-// SEND MESSAGE
+/* CHAT REQUESTS */
+
 async function sendMessage(){
-
  const text=promptEl.value.trim();
-
  if(!text||busy)return;
-
  let chat=currentChat();
-
- if(!chat){
-  newChat();
-  chat=currentChat();
- }
-
- chat.messages.push({
-  role:"user",
-  content:text
- });
-
- if(chat.title==="New chat"){
-  chat.title=text.slice(0,42);
- }
-
- promptEl.value="";
-
- saveChats();
- renderMessages();
-
- busy=true;
- sendBtn.disabled=true;
-
+ if(!chat){newChat();chat=currentChat()}
+ chat.messages.push({role:"user",content:text});
+ if(chat.title==="New chat")chat.title=text.slice(0,42);
+ promptEl.value="";saveChats();renderMessages();
+ busy=true;sendBtn.disabled=true;
  const typing=addMessageUI("assistant","Thinking...");
  typing.className="typing";
-
  try{
-
   const response=await fetch(API,{
    method:"POST",
-   headers:{
-    "Content-Type":"application/json",
-    "Authorization":"Bearer "+token
-   },
-   body:JSON.stringify({
-    action:"chat",
-    messages:chat.messages,
-    stream:true
-   })
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({action:"chat",messages:chat.messages,stream:true})
   });
-
   if(response.status===401){
-
-   localStorage.removeItem(TOKEN_KEY);
-   localStorage.removeItem(USER_KEY);
-
-   token=null;
-   user=null;
-
-   alert("Your session expired. Please log in again.");
-   showAuth();
-   return;
-
+   localStorage.removeItem(TOKEN_KEY);localStorage.removeItem(USER_KEY);
+   token=null;user=null;alert("Your session expired. Please log in again.");showAuth();return;
   }
-
   if(!response.ok){
-
    let detail="HTTP "+response.status;
-
-   try{
-    detail=(await response.json()).error||detail;
-   }catch{}
-
+   try{detail=(await response.json()).error||detail}catch{}
    throw new Error(detail);
-
   }
-
-  if(!response.body){
-   throw new Error("No response stream received.");
-  }
-
-  const reader=response.body.getReader();
-  const decoder=new TextDecoder();
-
-  let buffer="";
-  let answer="";
-
-  typing.className="message-content";
-  typing.textContent="";
-
+  if(!response.body)throw new Error("No response stream received.");
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  let buffer="",answer="";
+  typing.className="message-content";typing.textContent="";
   while(true){
-
-   const {value,done}=await reader.read();
-
-   if(done)break;
-
+   const {value,done}=await reader.read();if(done)break;
    buffer+=decoder.decode(value,{stream:true});
-
-   const lines=buffer.split("\n");
-   buffer=lines.pop()||"";
-
+   const lines=buffer.split("\n");buffer=lines.pop()||"";
    for(const line of lines){
-
     if(!line.startsWith("data:"))continue;
-
     const data=line.slice(5).trim();
-
     if(!data||data==="[DONE]")continue;
-
     try{
-
      const packet=JSON.parse(data);
-
      const delta=packet.choices?.[0]?.delta?.content;
-
      if(typeof delta==="string"){
-
-      answer+=delta;
-
-      renderFormatted(typing,answer);
-
+      answer+=delta;renderFormatted(typing,answer);
       messagesEl.scrollTop=messagesEl.scrollHeight;
-
      }
-
     }catch{}
-
    }
-
   }
-
-  if(!answer){
-   answer="I couldn't generate a response. Please try again.";
-  }
-
-  chat.messages.push({
-   role:"assistant",
-   content:answer
-  });
-
-  saveChats();
-  renderMessages();
-
+  if(!answer)answer="I couldn't generate a response. Please try again.";
+  chat.messages.push({role:"assistant",content:answer});
+  saveChats();renderMessages();
  }catch(error){
-
   typing.textContent="Error: "+error.message;
-
  }finally{
-
-  busy=false;
-  sendBtn.disabled=false;
-  promptEl.focus();
-
+  busy=false;sendBtn.disabled=false;promptEl.focus();
  }
-
 }
 
-// SUGGESTIONS
 function suggest(index){
-
  const prompts=[
-  "Explain artificial intelligence in simple words.",
-  "Help me write a professional email.",
-  "Give me a beginner-friendly coding tutorial.",
-  "Give me some creative project ideas."
+ "Explain artificial intelligence in simple words.",
+ "Help me write a professional email.",
+ "Give me a beginner-friendly coding tutorial.",
+ "Give me some creative project ideas."
  ];
-
- promptEl.value=prompts[index];
- sendMessage();
-
+ promptEl.value=prompts[index];sendMessage();
 }
 
-// SETTINGS
 function toggleTheme(){
-
  document.body.classList.toggle("dark");
-
- localStorage.setItem(
-  "gs_theme",
-  document.body.classList.contains("dark")?"dark":"light"
- );
-
+ localStorage.setItem("gs_theme",document.body.classList.contains("dark")?"dark":"light");
 }
 
-function toggleSidebar(){
- $("sidebar").classList.toggle("open");
-}
-
-function closeSidebar(){
- $("sidebar").classList.remove("open");
-}
+function toggleSidebar(){$("sidebar").classList.toggle("open")}
+function closeSidebar(){$("sidebar").classList.remove("open")}
 
 promptEl.addEventListener("keydown",e=>{
-
- if(e.key==="Enter"&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
- }
-
+ if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage()}
 });
 
-if(localStorage.getItem("gs_theme")==="dark"){
- document.body.classList.add("dark");
-}
+if(localStorage.getItem("gs_theme")==="dark")document.body.classList.add("dark");
 
-// SESSION CHECK
 async function start(){
-
- if(!token){
-  showAuth();
-  return;
- }
-
+ if(!token){showAuth();return}
  try{
-
   const result=await api({action:"me"},true);
-
   user=result.user;
-
   localStorage.setItem(USER_KEY,JSON.stringify(user));
-
   showApp();
-
  }catch{
-
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
-
-  token=null;
-  user=null;
-
-  showAuth();
-
+  token=null;user=null;showAuth();
  }
-
 }
 
 start();
-
 </script>
-
-<!-- GOOGLE IDENTITY SERVICES -->
-<script
- src="https://accounts.google.com/gsi/client"
- async
- defer
- onload="initGoogleButton()">
-</script>
-
 </body>
 </html>
